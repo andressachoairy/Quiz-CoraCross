@@ -85,6 +85,13 @@
             background: #d4edda;
         }
 
+        .team-card.disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: #e9ecef;
+            border-color: #6c757d;
+        }
+
         .team-card.blue {
             border-left: 4px solid #007bff;
         }
@@ -153,6 +160,11 @@
             background: #d4edda;
         }
 
+        .option.disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
         .btn {
             padding: 10px 20px;
             background: #667eea;
@@ -193,6 +205,12 @@
 
         .btn-warning:hover {
             background: #e0a800;
+        }
+
+        .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
         }
 
         .challenge-container {
@@ -313,6 +331,12 @@
             border: 1px solid #f5c6cb;
         }
 
+        .feedback.info {
+            background: #cce7ff;
+            color: #004085;
+            border: 1px solid #b3d7ff;
+        }
+
         .hidden {
             display: none;
         }
@@ -389,6 +413,20 @@
         .skip-info p {
             margin: 4px 0;
             color: #856404;
+        }
+
+        .repescagem-info {
+            background: #d1ecf1;
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 4px solid #17a2b8;
+            margin: 12px 0;
+            font-size: 0.9em;
+        }
+
+        .repescagem-info p {
+            margin: 4px 0;
+            color: #0c5460;
         }
 
         /* ESTILOS PARA A PÁGINA INICIAL */
@@ -521,7 +559,7 @@
     <div class="container">
         <!-- Tela Inicial MODIFICADA -->
         <div id="start-screen" class="screen active">
-            <h1>🎯 CORACROSS - Desafio Educacional</h1>
+            <h1>🎯 Quiz SAEB - CORACROSS</h1>
             
             <!-- Container para a logo -->
             <div class="logo-container">
@@ -534,6 +572,8 @@
                 <ul class="rules-list">
                     <li><strong>4 Equipes:</strong> Azul, Rosa, Verde e Vermelho</li>
                     <li><strong>Rodadas Alternadas:</strong> A cada pergunta, escolha qual equipe vai responder</li>
+                    <li><strong>Repescagem:</strong> Se uma equipe errar, as outras podem tentar responder</li>
+                    <li><strong>Bloqueio:</strong> Equipe que errou não pode responder novamente na mesma rodada</li>
                     <li><strong>Questões SAEB:</strong> Perguntas de Português e Matemática do 9º ano</li>
                     <li><strong>+5 Pontos:</strong> Cada resposta correta vale 5 pontos</li>
                     <li><strong>Desafios de Educação Física:</strong> Acertou a questão? Libera um desafio prático!</li>
@@ -576,6 +616,12 @@
                     </div>
                 </div>
                 <div class="current-team" id="current-team-display">Nenhuma equipe selecionada</div>
+                
+                <div id="repescagem-info" class="repescagem-info hidden">
+                    <p><strong>🔄 Fase de Repescagem!</strong></p>
+                    <p>Uma equipe errou! As outras equipes podem tentar responder.</p>
+                    <p>Equipes disponíveis: <span id="available-teams"></span></p>
+                </div>
             </div>
             
             <div class="question-container">
@@ -590,6 +636,7 @@
             <div class="controls">
                 <button class="btn btn-danger" onclick="backToStart()">Voltar ao Início</button>
                 <button class="btn" onclick="submitAnswer()" id="submit-btn" disabled>Responder</button>
+                <button class="btn btn-warning" onclick="nextTeamAttempt()" id="next-team-btn" disabled>Próxima Equipe</button>
                 <button class="btn btn-success" onclick="showRanking()">Finalizar Jogo</button>
             </div>
         </div>
@@ -665,10 +712,239 @@
     </div>
 
     <script>
-        // Banco de dados atualizado com as questões fornecidas
+        // BANCO DE DADOS COMPLETO COM TODAS AS QUESTÕES
         const database = {
             questions: [
-                // PORTUGUÊS
+                // NOVAS QUESTÕES ADICIONADAS
+                {
+                    id: 32,
+                    subject: "Português",
+                    descriptor: "Interpretação de texto narrativo",
+                    text: "A Festa Surpresa - Pedro fez tanto segredo sobre a festa de aniversário da irmã que acabou esquecendo de convidar alguns amigos importantes. Quando a irmã percebeu a ausência deles, ficou triste. O que causou a tristeza da irmã de Pedro?",
+                    options: [
+                        "Ela não gostava de festas surpresa.",
+                        "Pedro exagerou na decoração.",
+                        "Os amigos esqueceram da data.",
+                        "Alguns amigos não foram convidados."
+                    ],
+                    correct: 3
+                },
+                {
+                    id: 33,
+                    subject: "Português",
+                    descriptor: "Identificação de motivação",
+                    text: "Depois de ser advertida por não entregar um trabalho escolar no prazo, Clara decidiu se organizar melhor. Criou um cronograma de estudos e passou a cumprir suas tarefas com antecedência. Após a leitura do texto o que motivou Clara a criar um cronograma?",
+                    options: [
+                        "Uma recomendação da professora.",
+                        "A vontade de aprender mais.",
+                        "A advertência por atraso no trabalho.",
+                        "O desejo de tirar férias."
+                    ],
+                    correct: 2
+                },
+
+                // QUESTÕES DE MATEMÁTICA ADICIONADAS
+                {
+                    id: 34,
+                    subject: "Matemática",
+                    descriptor: "D24 - Números decimais",
+                    text: "Qual número decimal que é decomposto em 5 + 0,06 + 0,002?",
+                    options: ["5,62", "5,602", "5,206", "5,062"],
+                    correct: 3
+                },
+                {
+                    id: 35,
+                    subject: "Matemática",
+                    descriptor: "D24 - Números decimais",
+                    text: "O número decimal 2,401 pode ser decomposto em:",
+                    options: [
+                        "2 + 0,4 + 0,001",
+                        "2 + 0,4 + 0,01", 
+                        "2 + 0,4 + 0,1",
+                        "2 + 4 + 0,1"
+                    ],
+                    correct: 0
+                },
+                {
+                    id: 36,
+                    subject: "Matemática", 
+                    descriptor: "D26 - Problemas com grandezas",
+                    text: "Estou planejando uma viagem de automóvel. O consumo do veículo é de 10 km/L e o preço do combustível é de R$ 2,00. Se a distância que irei percorrer é de 420 km e o pedágio custa R$ 67,10, o valor que gastarei só para ir é:",
+                    options: [
+                        "R$ 96,25",
+                        "R$ 102,75", 
+                        "R$ 136,40",
+                        "R$ 151,10"
+                    ],
+                    correct: 3
+                },
+                {
+                    id: 37,
+                    subject: "Matemática",
+                    descriptor: "D28 - Porcentagem",
+                    text: "Lucas tem uma dívida de R$ 5.000,00 com o banco. Este mês, ele conseguiu pagar 30% dessa dívida. Qual foi a quantia dessa dívida paga por Lucas ao banco neste mês?",
+                    options: [
+                        "R$ 30,00",
+                        "R$ 50,00",
+                        "R$ 1.500,00", 
+                        "R$ 3.500,00"
+                    ],
+                    correct: 2
+                },
+                {
+                    id: 38,
+                    subject: "Matemática",
+                    descriptor: "D31 - Equações do 2º grau", 
+                    text: "Veja a equação abaixo: x² - 6x + 8 = 0. Quais são as raízes dessa equação?",
+                    options: [
+                        "-6 e 8",
+                        "-2 e -4", 
+                        "1 e 5",
+                        "2 e 4"
+                    ],
+                    correct: 3
+                },
+                {
+                    id: 39,
+                    subject: "Matemática",
+                    descriptor: "D19 - Operações básicas",
+                    text: "Antônio mora no quilômetro 75 de uma estrada. Diariamente, ele caminha até o quilômetro 102 onde trabalha. Quantos quilômetros ele caminha por dia de casa até o trabalho?",
+                    options: [
+                        "177 quilômetros",
+                        "75 quilômetros", 
+                        "37 quilômetros",
+                        "27 quilômetros"
+                    ],
+                    correct: 3
+                },
+                {
+                    id: 40,
+                    subject: "Matemática",
+                    descriptor: "D24 - Números decimais",
+                    text: "O número em que o algarismo 8 vale 8 centésimos é:",
+                    options: ["0,8", "0,08", "0,008", "0,0008"],
+                    correct: 1
+                },
+                {
+                    id: 41,
+                    subject: "Matemática",
+                    descriptor: "D28 - Porcentagem",
+                    text: "Após uma reforma e a compra de novos aparelhos, a mensalidade de uma academia que custava R$ 52,00 teve um aumento de 75%. Qual é o preço da mensalidade após esse aumento?",
+                    options: [
+                        "R$ 75,00",
+                        "R$ 87,00", 
+                        "R$ 91,00",
+                        "R$ 127,00"
+                    ],
+                    correct: 2
+                },
+                {
+                    id: 42,
+                    subject: "Matemática",
+                    descriptor: "D31 - Equações do 2º grau",
+                    text: "As raízes da equação 3x² + 15x = 0 são:",
+                    options: [
+                        "-3 e -5",
+                        "3 e 5", 
+                        "0 e 5",
+                        "0 e -5"
+                    ],
+                    correct: 3
+                },
+                {
+                    id: 43,
+                    subject: "Matemática",
+                    descriptor: "D33 - Equações do 1º grau",
+                    text: "Se a mãe de Murilo triplicar o valor pago de sua mesada e descontar 5 reais, ele ficará com R$ 40,00. Uma equação que expressa essa situação é:",
+                    options: [
+                        "3x + 5 = 40",
+                        "3x - 5 = 40", 
+                        "3(x + 5) = 40", 
+                        "3x + 35 = 0"
+                    ],
+                    correct: 1
+                },
+                {
+                    id: 44,
+                    subject: "Matemática",
+                    descriptor: "D28 - Porcentagem",
+                    text: "Antônio pretendia vender 500 bombons durante a feira cultural de uma escola. Ele só conseguiu vender 50% desses bombons. Quantos bombons ele vendeu?",
+                    options: ["10", "250", "450", "550"],
+                    correct: 1
+                },
+                {
+                    id: 45,
+                    subject: "Matemática",
+                    descriptor: "Geometria analítica",
+                    text: "O ponto E(π, π) pertence:",
+                    options: [
+                        "ao quarto quadrante",
+                        "ao segundo quadrante", 
+                        "ao terceiro quadrante",
+                        "ao primeiro quadrante"
+                    ],
+                    correct: 3
+                },
+                {
+                    id: 46,
+                    subject: "Matemática",
+                    descriptor: "Geometria analítica", 
+                    text: "No sistema de eixos cartesianos, é verdade que:",
+                    options: [
+                        "o ponto (3, -2) pertence ao primeiro quadrante",
+                        "o ponto (2, -1) pertence ao segundo quadrante", 
+                        "o ponto (-1, -3) pertence ao terceiro quadrante",
+                        "o ponto (2, 4) pertence ao quarto quadrante"
+                    ],
+                    correct: 2
+                },
+                {
+                    id: 47,
+                    subject: "Matemática",
+                    descriptor: "D33 - Problemas com equações",
+                    text: "Márcia e Rodrigo decidiram juntar seus selos e iniciar uma coleção em dupla. Juntos eles têm 1200 selos. Márcia tinha 300 selos a mais que Rodrigo. Com quantos selos Rodrigo contribuiu para iniciar a coleção?",
+                    options: ["400", "430", "460", "450"],
+                    correct: 3
+                },
+                {
+                    id: 48,
+                    subject: "Matemática",
+                    descriptor: "Operações básicas",
+                    text: "Um aparelho de som, cujo preço à vista é de R$ 680,00, está sendo vendido em cinco parcelas, sendo uma entrada de R$ 80,00 e mais quatro prestações iguais, sem juros. O valor de cada prestação é de:",
+                    options: [
+                        "R$ 150,00",
+                        "R$ 120,00", 
+                        "R$ 130,00",
+                        "R$ 160,00"
+                    ],
+                    correct: 0
+                },
+                {
+                    id: 49,
+                    subject: "Matemática",
+                    descriptor: "Problemas com proporção",
+                    text: "Um automóvel bem regulado percorre 16 quilômetros com um litro de combustível. Em uma viagem, de Guaíra a Curitiba, o automóvel consumiu 48 litros. Quantos quilômetros o automóvel percorreu?",
+                    options: ["688", "704", "720", "768"],
+                    correct: 3
+                },
+                {
+                    id: 50,
+                    subject: "Matemática",
+                    descriptor: "Operações básicas",
+                    text: "Paula e Pedro fizeram uma viagem de motocicleta. Paula guiou 694 quilômetros e Pedro guiou 245 quilômetros a mais que Paula. Quantos quilômetros guiaram os dois?",
+                    options: ["1384", "1576", "1633", "1893"],
+                    correct: 2
+                },
+                {
+                    id: 51,
+                    subject: "Matemática",
+                    descriptor: "Divisão",
+                    text: "A mãe de Ana Cristina pediu que ela organizasse seus livros. Como Ana Cristina é uma boa leitora, verificou que havia 294 livros espalhados pela biblioteca. Ana Cristina quer organizá-los em uma estante de 7 prateleiras. Se Ana Cristina dividir o total de livros pelo número de prateleiras, saberá quantos livros deverá colocar em cada prateleira. Quantos livros deverão ser colocados em cada prateleira?",
+                    options: ["38", "39", "40", "42"],
+                    correct: 3
+                },
+
+                // QUESTÕES ANTERIORES (mantidas para referência)
                 {
                     id: 1,
                     subject: "Português",
@@ -786,7 +1062,6 @@
                     ],
                     correct: 2
                 },
-                // MATEMÁTICA
                 {
                     id: 10,
                     subject: "Matemática",
@@ -812,7 +1087,7 @@
                         "O quadrado tem sempre área maior.",
                         "O retângulo tem sempre área maior.",
                         "Depende das medidas dos lados.",
-                        "Ambostêm áreas iguais."
+                        "Ambos têm áreas iguais."
                     ],
                     correct: 2
                 },
@@ -871,6 +1146,162 @@
                     text: "Um carro percorre 240 km em 3 horas. Qual é sua velocidade média?",
                     options: ["60 km/h", "70 km/h", "80 km/h", "90 km/h"],
                     correct: 2
+                },
+                {
+                    id: 20,
+                    subject: "Português",
+                    descriptor: "Identificação de tese",
+                    text: "A escola desempenha um papel essencial na formação dos cidadãos. Além de ensinar conteúdos curriculares, ela é responsável por transmitir valores e preparar os alunos para a vida em sociedade. Um ambiente escolar saudável incentiva o respeito às diferenças e promove a inclusão, fatores fundamentais para a construção de uma comunidade justa. Qual a tese defendida no texto?",
+                    options: [
+                        "A escola deve focar apenas no ensino de conteúdos curriculares.",
+                        "A inclusão não deve ser prioridade no ambiente escolar.",
+                        "A escola tem um papel fundamental na formação social dos alunos.",
+                        "O respeito às diferenças atrapalha o aprendizado."
+                    ],
+                    correct: 2
+                },
+                {
+                    id: 21,
+                    subject: "Português",
+                    descriptor: "Identificação de tese",
+                    text: "A tecnologia vem transformando a maneira como os alunos aprendem. Com o acesso a plataformas digitais, vídeos educativos e jogos interativos, o aprendizado pode se tornar mais atrativo e eficiente. No entanto, é essencial que haja equilíbrio: o uso excessivo de dispositivos pode causar distração e reduzir a interação social entre os alunos. Assim, o grande desafio das escolas é integrar a tecnologia sem comprometer aspectos fundamentais da aprendizagem. Qual é a tese defendida no texto?",
+                    options: [
+                        "O uso da tecnologia deve ser equilibrado na escola para evitar impactos negativos.",
+                        "A tecnologia deve ser banida das escolas.",
+                        "Os alunos devem usar dispositivos eletrônicos sem restrições.",
+                        "A interação social não é importante no ambiente escolar."
+                    ],
+                    correct: 0
+                },
+                {
+                    id: 22,
+                    subject: "Português",
+                    descriptor: "Identificação de argumento",
+                    text: "O bullying é um problema sério nas escolas e pode causar impactos negativos profundos nos alunos, afetando sua autoestima e desempenho acadêmico. É essencial que as instituições de ensino adotem medidas para prevenir e combater essa prática, como campanhas de conscientização, acompanhamento psicológico e incentivo ao respeito mútuo entre os estudantes. Qual argumento justifica a necessidade de combater o bullying?",
+                    options: [
+                        "O bullying é um problema que prejudica a autoestima e o desempenho dos alunos.",
+                        "O bullying não tem impacto no ambiente escolar.",
+                        "Não há necessidade de medidas para combater o bullying.",
+                        "O bullying deve ser incentivado para fortalecer os alunos."
+                    ],
+                    correct: 0
+                },
+                {
+                    id: 23,
+                    subject: "Português",
+                    descriptor: "Identificação de justificativa",
+                    text: "A disciplina escolar é um fator essencial para o bom funcionamento da instituição e para a aprendizagem dos alunos. Quando há regras claras e respeito mútuo, o ambiente escolar se torna mais organizado e propício ao desenvolvimento educacional. Dessa forma, é fundamental que a escola e os alunos colaborem para manter um ambiente harmonioso. O que justifica a tese defendida no texto?",
+                    options: [
+                        "A disciplina contribui para um ambiente escolar organizado e produtivo.",
+                        "A disciplina não interfere na aprendizagem dos alunos.",
+                        "As regras escolares não devem ser seguidas.",
+                        "O respeito mútuo não é importante no ambiente escolar."
+                    ],
+                    correct: 0
+                },
+                {
+                    id: 24,
+                    subject: "Português",
+                    descriptor: "Identificação de argumento",
+                    text: "Os projetos extracurriculares são uma excelente forma de complementar o aprendizado dos alunos. Atividades como teatro, música e esportes ajudam no desenvolvimento de habilidades sociais e emocionais, além de promoverem o interesse dos estudantes pela escola. Qual argumento justifica a importância dos projetos extracurriculares?",
+                    options: [
+                        "Eles ajudam no desenvolvimento das habilidades sociais e emocionais dos alunos.",
+                        "Eles não influenciam o desempenho dos estudantes.",
+                        "As atividades extracurriculares são desnecessárias na escola.",
+                        "O aprendizado ocorre apenas dentro da sala de aula."
+                    ],
+                    correct: 0
+                },
+                {
+                    id: 25,
+                    subject: "Português",
+                    descriptor: "Identificação de informação secundária",
+                    text: "Os métodos de ensino estão em constante evolução. Antigamente, predominavam as aulas expositivas, nas quais o professor falava e os alunos apenas ouviam. Atualmente, há um maior incentivo à participação ativa dos estudantes, com métodos que envolvem debates, resolução de problemas e projetos práticos. Essa mudança tem como objetivo tornar o aprendizado mais significativo e engajador. Qual é a informação secundária do texto?",
+                    options: [
+                        "A evolução dos métodos de ensino.",
+                        "A importância da participação ativa dos alunos.",
+                        "A predominância das aulas expositivas no passado.",
+                        "O objetivo de tornar o aprendizado mais significativo."
+                    ],
+                    correct: 0
+                },
+                {
+                    id: 26,
+                    subject: "Português",
+                    descriptor: "Identificação de informação secundária",
+                    text: "O ambiente escolar tem um impacto significativo no desempenho dos alunos. Salas de aula organizadas, espaços arejados e a presença de áreas de lazer contribuem para a motivação e o bem-estar dos estudantes. Além disso, a relação entre alunos e professores influencia diretamente no interesse e na participação nas atividades. Qual informação é secundária no texto?",
+                    options: [
+                        "O ambiente escolar influencia no desempenho dos alunos.",
+                        "Salas organizadas e áreas de lazer contribuem para a motivação dos estudantes.",
+                        "A relação entre alunos e professores afeta o interesse nas atividades.",
+                        "O bem-estar dos alunos não é importante para a escola."
+                    ],
+                    correct: 1
+                },
+                {
+                    id: 27,
+                    subject: "Português",
+                    descriptor: "Identificação de informação secundária",
+                    text: "As atividades extracurriculares são um complemento importante para o ensino tradicional. Música, teatro e esportes ajudam a desenvolver habilidades como criatividade, disciplina e trabalho em equipe. Além disso, essas atividades melhoram a autoestima dos alunos e aumentam seu engajamento com a escola. Qual informação é secundária no texto?",
+                    options: [
+                        "As atividades extracurriculares complementam o ensino tradicional.",
+                        "Música, teatro e esportes ajudam no desenvolvimento dos alunos.",
+                        "As atividades extracurriculares melhoram a autoestima dos estudantes.",
+                        "O ensino tradicional não é importante."
+                    ],
+                    correct: 2
+                },
+                {
+                    id: 28,
+                    subject: "Português",
+                    descriptor: "Identificação de informação secundária",
+                    text: "A participação dos pais na vida escolar dos filhos tem um impacto positivo no desempenho acadêmico. Quando os responsáveis acompanham as atividades escolares e incentivam os estudos, os alunos tendem a apresentar melhores resultados. Além disso, a comunicação entre família e escola fortalece a parceria na educação das crianças. Qual informação é secundária no texto?",
+                    options: [
+                        "A participação dos pais melhora o desempenho dos alunos.",
+                        "O incentivo aos estudos contribui para melhores resultados.",
+                        "A comunicação entre família e escola fortalece a educação.",
+                        "A escola deve se responsabilizar sozinha pela educação das crianças."
+                    ],
+                    correct: 2
+                },
+                {
+                    id: 29,
+                    subject: "Português",
+                    descriptor: "Identificação de conflito narrativo",
+                    text: "João sempre foi um aluno tímido e preferia passar os intervalos sozinho, lendo livros na biblioteca. No entanto, um grupo de colegas começou a zombar dele por causa desse hábito. No início, João ignorava, mas as provocações se tornaram frequentes e ele passou a se sentir desconfortável na escola. Um dia, uma professora percebeu a situação e decidiu intervir, promovendo uma atividade sobre respeito e diversidade, o que ajudou João a se sentir mais aceito. Qual é o conflito principal do enredo?",
+                    options: [
+                        "João não gostava de estudar.",
+                        "João enfrentava dificuldades por gostar de ler e ser tímido.",
+                        "A professora incentivou os alunos a praticarem bullying.",
+                        "Os colegas de João eram seus amigos e o ajudavam a ler mais."
+                    ],
+                    correct: 1
+                },
+                {
+                    id: 30,
+                    subject: "Português",
+                    descriptor: "Identificação de conflito narrativo",
+                    text: "Pedro adorava esportes e sonhava em fazer parte do time de futebol da escola. No entanto, ao tentar a seleção, foi informado de que não havia mais vagas. Triste, pensou em desistir, mas um professor sugeriu que ele tentasse outra modalidade. Pedro aceitou o desafio e descobriu um novo talento no atletismo. Qual é o conflito central do enredo?",
+                    options: [
+                        "Pedro não queria participar de esportes na escola.",
+                        "O time de futebol era muito fraco e precisava de reforço.",
+                        "Pedro não conseguiu vaga no time de futebol e precisou encontrar outra alternativa.",
+                        "Pedro não gostava de esportes, mas foi forçado a participar."
+                    ],
+                    correct: 2
+                },
+                {
+                    id: 31,
+                    subject: "Português",
+                    descriptor: "Identificação de elemento resolutivo",
+                    text: "Rafael era um aluno talentoso, mas tinha medo de se destacar. Durante uma aula, seu professor elogiou um desenho seu e sugeriu que ele participasse de um concurso de arte da escola. Rafael ficou inseguro, achando que não era bom o suficiente, mas com o incentivo dos colegas, decidiu se inscrever. No dia da exposição, percebeu que seu talento era reconhecido e ficou feliz por ter participado. Qual elemento resolve o conflito da narrativa?",
+                    options: [
+                        "O incentivo dos colegas, que ajudou Rafael a superar sua insegurança.",
+                        "O medo de Rafael de mostrar seu talento.",
+                        "A exposição dos desenhos na escola.",
+                        "O professor sugerindo que Rafael participasse do concurso."
+                    ],
+                    correct: 0
                 }
             ],
             challenges: [
@@ -887,7 +1318,7 @@
                 {
                     id: 3,
                     title: "Abdominais estilo CrossFit",
-                    description: "Realize 20 abdominais: deite, encoste as mãos atrás da cabeça e toque os pés."
+                    description: "Realize 20 abdominais: deite, encoste as mãos atrás da cabeça e toca os pés."
                 },
                 {
                     id: 4,
@@ -917,7 +1348,7 @@
             ]
         };
 
-        // Estado do jogo
+        // Estado do jogo ATUALIZADO com sistema de repescagem
         let gameState = {
             currentTeam: null,
             currentQuestion: null,
@@ -931,7 +1362,14 @@
             ],
             usedQuestions: [],
             usedChallenges: [],
-            gameStarted: false
+            gameStarted: false,
+            // NOVOS ESTADOS PARA REPESCAGEM
+            repescagem: {
+                ativa: false,
+                equipesQueErraram: [],
+                equipesQueResponderam: [],
+                tentativasRestantes: 0
+            }
         };
 
         // Carregar estado salvo
@@ -941,6 +1379,12 @@
                 const savedState = JSON.parse(saved);
                 savedState.currentTeam = null;
                 savedState.selectedOption = null;
+                savedState.repescagem = savedState.repescagem || {
+                    ativa: false,
+                    equipesQueErraram: [],
+                    equipesQueResponderam: [],
+                    tentativasRestantes: 0
+                };
                 gameState = savedState;
                 updateAllScores();
             }
@@ -963,6 +1407,15 @@
 
         // Selecionar equipe para responder na tela do quiz
         function selectCurrentTeam(teamId) {
+            // Se estiver em repescagem, verificar se a equipe pode responder
+            if (gameState.repescagem.ativa) {
+                if (gameState.repescagem.equipesQueErraram.includes(teamId) || 
+                    gameState.repescagem.equipesQueResponderam.includes(teamId)) {
+                    alert('Esta equipe não pode responder nesta rodada!');
+                    return;
+                }
+            }
+
             document.querySelectorAll('#quiz-screen .team-card').forEach(card => {
                 card.classList.remove('selected');
             });
@@ -982,8 +1435,60 @@
         // Iniciar jogo
         function startGame() {
             gameState.gameStarted = true;
+            resetRepescagem();
             loadRandomQuestion();
             showScreen('quiz-screen');
+        }
+
+        // Resetar sistema de repescagem
+        function resetRepescagem() {
+            gameState.repescagem = {
+                ativa: false,
+                equipesQueErraram: [],
+                equipesQueResponderam: [],
+                tentativasRestantes: 0
+            };
+            updateTeamSelectionDisplay();
+        }
+
+        // Atualizar display da seleção de equipes
+        function updateTeamSelectionDisplay() {
+            const teamCards = document.querySelectorAll('#quiz-screen .team-card');
+            teamCards.forEach(card => {
+                card.classList.remove('disabled');
+            });
+
+            if (gameState.repescagem.ativa) {
+                // Desabilitar equipes que já erraram ou responderam
+                gameState.repescagem.equipesQueErraram.forEach(teamId => {
+                    const card = document.querySelector(`#quiz-screen .team-card:nth-child(${teamId})`);
+                    if (card) {
+                        card.classList.add('disabled');
+                    }
+                });
+
+                gameState.repescagem.equipesQueResponderam.forEach(teamId => {
+                    const card = document.querySelector(`#quiz-screen .team-card:nth-child(${teamId})`);
+                    if (card) {
+                        card.classList.add('disabled');
+                    }
+                });
+
+                // Mostrar informações da repescagem
+                document.getElementById('repescagem-info').classList.remove('hidden');
+                const availableTeams = gameState.teams
+                    .filter(team => !gameState.repescagem.equipesQueErraram.includes(team.id) && 
+                                   !gameState.repescagem.equipesQueResponderam.includes(team.id))
+                    .map(team => team.name)
+                    .join(', ');
+                document.getElementById('available-teams').textContent = availableTeams;
+
+                // Atualizar botão próxima equipe
+                document.getElementById('next-team-btn').disabled = false;
+            } else {
+                document.getElementById('repescagem-info').classList.add('hidden');
+                document.getElementById('next-team-btn').disabled = true;
+            }
         }
 
         // Carregar pergunta aleatória
@@ -1031,6 +1536,9 @@
             });
             document.getElementById('current-team-display').textContent = 'Nenhuma equipe selecionada';
             document.getElementById('submit-btn').disabled = true;
+
+            // Resetar repescagem para nova pergunta
+            resetRepescagem();
         }
 
         // Selecionar opção
@@ -1060,6 +1568,11 @@
             const feedback = document.getElementById('feedback');
             const team = gameState.teams[gameState.currentTeam - 1];
 
+            // Registrar que esta equipe já respondeu
+            if (!gameState.repescagem.equipesQueResponderam.includes(gameState.currentTeam)) {
+                gameState.repescagem.equipesQueResponderam.push(gameState.currentTeam);
+            }
+
             if (isCorrect) {
                 feedback.textContent = '✅ Resposta Correta! +5 pontos';
                 feedback.className = 'feedback correct';
@@ -1071,6 +1584,8 @@
                 saveGameState();
 
                 document.getElementById('submit-btn').disabled = true;
+                document.getElementById('next-team-btn').disabled = true;
+                
                 setTimeout(() => {
                     loadRandomChallenge();
                     showScreen('challenge-screen');
@@ -1078,14 +1593,57 @@
             } else {
                 feedback.textContent = '❌ Resposta Incorreta';
                 feedback.className = 'feedback incorrect';
-                document.getElementById('submit-btn').disabled = true;
                 
-                setTimeout(() => {
-                    loadRandomQuestion();
-                }, 2000);
+                // Adicionar equipe à lista de equipes que erraram
+                if (!gameState.repescagem.equipesQueErraram.includes(gameState.currentTeam)) {
+                    gameState.repescagem.equipesQueErraram.push(gameState.currentTeam);
+                }
+
+                // Iniciar repescagem se ainda houver equipes disponíveis
+                const equipesDisponiveis = gameState.teams.filter(team => 
+                    !gameState.repescagem.equipesQueErraram.includes(team.id) && 
+                    !gameState.repescagem.equipesQueResponderam.includes(team.id)
+                ).length;
+
+                if (equipesDisponiveis > 0) {
+                    gameState.repescagem.ativa = true;
+                    feedback.textContent += '\n🔄 Outras equipes podem tentar responder!';
+                    document.getElementById('next-team-btn').disabled = false;
+                } else {
+                    feedback.textContent += '\n😔 Nenhuma equipe acertou esta questão.';
+                    document.getElementById('next-team-btn').disabled = true;
+                }
+
+                updateTeamSelectionDisplay();
+                saveGameState();
             }
 
             feedback.classList.remove('hidden');
+            document.getElementById('submit-btn').disabled = true;
+        }
+
+        // Próxima tentativa de equipe (repescagem)
+        function nextTeamAttempt() {
+            if (!gameState.repescagem.ativa) {
+                return;
+            }
+
+            // Resetar seleção atual
+            gameState.currentTeam = null;
+            gameState.selectedOption = null;
+            
+            document.querySelectorAll('#quiz-screen .team-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelectorAll('.option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            
+            document.getElementById('current-team-display').textContent = 'Selecione uma equipe para a repescagem';
+            document.getElementById('submit-btn').disabled = true;
+            document.getElementById('feedback').classList.add('hidden');
+            
+            updateTeamSelectionDisplay();
         }
 
         // Carregar desafio aleatório
@@ -1233,7 +1791,13 @@
                 ],
                 usedQuestions: [],
                 usedChallenges: [],
-                gameStarted: false
+                gameStarted: false,
+                repescagem: {
+                    ativa: false,
+                    equipesQueErraram: [],
+                    equipesQueResponderam: [],
+                    tentativasRestantes: 0
+                }
             };
             localStorage.removeItem('quizGameState');
             updateAllScores();
