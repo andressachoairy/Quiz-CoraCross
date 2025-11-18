@@ -553,6 +553,18 @@
                 max-width: 180px;
             }
         }
+
+        /* Estilo para o contador de rodadas */
+        .round-counter {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #495057;
+            background: #e9ecef;
+            padding: 8px;
+            border-radius: 6px;
+        }
     </style>
 </head>
 <body>
@@ -579,6 +591,7 @@
                     <li><strong>Desafios de Educação Física:</strong> Acertou a questão? Libera um desafio prático!</li>
                     <li><strong>+5 Pontos Extras:</strong> Cada desafio concluído vale mais 5 pontos</li>
                     <li><strong>Pular Desafio:</strong> Se a equipe não conseguir, pode pular sem pontos extras</li>
+                    <li><strong>10 Rodadas:</strong> O jogo termina após 10 rodadas</li>
                     <li><strong>Ranking Final:</strong> Vitória para a equipe com maior pontuação total</li>
                     <li><strong>Professor:</strong> Controla as seleções e valida os desafios realizados</li>
                 </ul>
@@ -587,13 +600,15 @@
             <!-- Botões de ação -->
             <div class="start-buttons">
                 <button class="btn" onclick="startGame()">🎮 Iniciar Jogo</button>
-                <button class="btn btn-danger" onclick="resetGame()">🔄 Reiniciar Jogo</button>
+                <!--<button class="btn btn-danger" onclick="resetGame()">🔄 Reiniciar Jogo</button>-->
             </div>
         </div>
 
         <!-- Tela do Quiz -->
         <div id="quiz-screen" class="screen">
             <h1>📝 Questão SAEB</h1>
+            
+            <div class="round-counter" id="round-counter">Rodada 1 de 10</div>
             
             <div class="team-selection">
                 <h3 class="team-selection-title">Selecione a equipe que vai responder:</h3>
@@ -1344,11 +1359,22 @@
                     id: 8,
                     title: "Escalador (Mountain climbers)",
                     description: "Na posição de prancha, alterne joelhos no peito por 30 segundos."
+                },
+                // NOVOS DESAFIOS ADICIONADOS
+                {
+                    id: 9,
+                    title: "Skipping - Corrida Elevando Joelhos",
+                    description: "Foco em velocidade. Execute 30 segundos de corrida estacionária elevando os joelhos o mais alto possível, mantendo um ritmo rápido."
+                },
+                {
+                    id: 10,
+                    title: "Corrida Calcanhar no Bumbum",
+                    description: "Movimento rápido, pouco impacto. Execute 30 segundos de corrida estacionária tocando os calcanhares nos glúteos, mantendo um ritmo acelerado."
                 }
             ]
         };
 
-        // Estado do jogo ATUALIZADO com sistema de repescagem
+        // Estado do jogo ATUALIZADO com sistema de rodadas
         let gameState = {
             currentTeam: null,
             currentQuestion: null,
@@ -1369,7 +1395,11 @@
                 equipesQueErraram: [],
                 equipesQueResponderam: [],
                 tentativasRestantes: 0
-            }
+            },
+            // NOVO: CONTROLE DE RODADAS
+            currentRound: 1,
+            maxRounds: 10,
+            lastSubject: null // Para alternar entre Português e Matemática
         };
 
         // Carregar estado salvo
@@ -1385,8 +1415,14 @@
                     equipesQueResponderam: [],
                     tentativasRestantes: 0
                 };
+                // Garantir que as propriedades de rodadas existam
+                savedState.currentRound = savedState.currentRound || 1;
+                savedState.maxRounds = savedState.maxRounds || 10;
+                savedState.lastSubject = savedState.lastSubject || null;
+                
                 gameState = savedState;
                 updateAllScores();
+                updateRoundCounter();
             }
         }
 
@@ -1403,6 +1439,14 @@
                     quizScoreElement.textContent = `${team.score} pontos`;
                 }
             });
+        }
+
+        // Atualizar contador de rodadas
+        function updateRoundCounter() {
+            const roundCounter = document.getElementById('round-counter');
+            if (roundCounter) {
+                roundCounter.textContent = `Rodada ${gameState.currentRound} de ${gameState.maxRounds}`;
+            }
         }
 
         // Selecionar equipe para responder na tela do quiz
@@ -1437,6 +1481,7 @@
             gameState.gameStarted = true;
             resetRepescagem();
             loadRandomQuestion();
+            updateRoundCounter();
             showScreen('quiz-screen');
         }
 
@@ -1493,19 +1538,51 @@
 
         // Carregar pergunta aleatória
         function loadRandomQuestion() {
-            const availableQuestions = database.questions.filter(q => 
-                !gameState.usedQuestions.includes(q.id)
-            );
-
-            if (availableQuestions.length === 0) {
-                gameState.usedQuestions = [];
+            // Verificar se atingiu o limite de rodadas
+            if (gameState.currentRound > gameState.maxRounds) {
                 showRanking();
                 return;
             }
 
+            // Filtrar questões por matéria (alternando entre Português e Matemática)
+            let availableQuestions;
+            if (gameState.lastSubject === "Português") {
+                availableQuestions = database.questions.filter(q => 
+                    q.subject === "Matemática" && !gameState.usedQuestions.includes(q.id)
+                );
+                // Se não houver questões de Matemática disponíveis, usar qualquer questão
+                if (availableQuestions.length === 0) {
+                    availableQuestions = database.questions.filter(q => 
+                        !gameState.usedQuestions.includes(q.id)
+                    );
+                }
+            } else {
+                availableQuestions = database.questions.filter(q => 
+                    q.subject === "Português" && !gameState.usedQuestions.includes(q.id)
+                );
+                // Se não houver questões de Português disponíveis, usar qualquer questão
+                if (availableQuestions.length === 0) {
+                    availableQuestions = database.questions.filter(q => 
+                        !gameState.usedQuestions.includes(q.id)
+                    );
+                }
+            }
+
+            // Se ainda não houver questões disponíveis, reiniciar as questões usadas
+            if (availableQuestions.length === 0) {
+                gameState.usedQuestions = [];
+                availableQuestions = database.questions.filter(q => 
+                    !gameState.usedQuestions.includes(q.id)
+                );
+            }
+
+            // Selecionar uma questão aleatória
             const randomIndex = Math.floor(Math.random() * availableQuestions.length);
             gameState.currentQuestion = availableQuestions[randomIndex];
             gameState.usedQuestions.push(gameState.currentQuestion.id);
+            
+            // Atualizar a matéria da última questão
+            gameState.lastSubject = gameState.currentQuestion.subject;
 
             displayQuestion();
         }
@@ -1612,6 +1689,13 @@
                 } else {
                     feedback.textContent += '\n😔 Nenhuma equipe acertou esta questão.';
                     document.getElementById('next-team-btn').disabled = true;
+                    
+                    // Avançar para a próxima rodada após um tempo
+                    setTimeout(() => {
+                        gameState.currentRound++;
+                        updateRoundCounter();
+                        loadRandomQuestion();
+                    }, 2000);
                 }
 
                 updateTeamSelectionDisplay();
@@ -1693,6 +1777,10 @@
             saveGameState();
 
             alert('Desafio concluído com sucesso! +5 pontos');
+            
+            // Avançar para a próxima rodada
+            gameState.currentRound++;
+            updateRoundCounter();
             loadRandomQuestion();
             showScreen('quiz-screen');
         }
@@ -1707,6 +1795,10 @@
                 saveGameState();
 
                 alert('Desafio pulado. A equipe não recebeu pontos extras.');
+                
+                // Avançar para a próxima rodada
+                gameState.currentRound++;
+                updateRoundCounter();
                 loadRandomQuestion();
                 showScreen('quiz-screen');
             }
@@ -1797,10 +1889,14 @@
                     equipesQueErraram: [],
                     equipesQueResponderam: [],
                     tentativasRestantes: 0
-                }
+                },
+                currentRound: 1,
+                maxRounds: 10,
+                lastSubject: null
             };
             localStorage.removeItem('quizGameState');
             updateAllScores();
+            updateRoundCounter();
             showScreen('start-screen');
         }
 
@@ -1808,6 +1904,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             loadGameState();
             updateAllScores();
+            updateRoundCounter();
         });
     </script>
 </body>
